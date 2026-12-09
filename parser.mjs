@@ -1,0 +1,6 @@
+export function parseBill(pages){
+ const lines=pages.flatMap(items=>{let groups=[];for(const t of items){if(!t.str.trim())continue;let g=groups.find(g=>Math.abs(g.y-t.transform[5])<2);if(!g)groups.push(g={y:t.transform[5],items:[]});g.items.push(t)}return groups.sort((a,b)=>b.y-a.y).map(g=>g.items.sort((a,b)=>a.transform[4]-b.transform[4]))});
+ const txt=l=>l.map(t=>t.str.trim()).join(' ');const cents=s=>Math.round(Number(s.replace(/\./g,'').replace(',','.'))*100);const amount=/\b(\d[\d.]*,\d{2})\b/;
+ let due='',total=null,rows=[];for(const l of lines){const s=txt(l);if(!due){const m=s.match(/R\$\s*([\d.]+,\d{2})\s+(\d{2})\/(\d{2})\/(\d{4})/);if(m){total=cents(m[1]);due=`${m[4]}-${m[3]}-${m[2]}`}}const left=txt(l.filter(t=>t.transform[4]<350));if(/^Total da fatura em real/i.test(left)){const m=left.match(amount);if(m)total=cents(m[1]);}const m=left.match(/^(\d{2})\/(\d{2})\s+(.+?)\s+([\d.]+,\d{2})$/);if(m){const val=l.filter(t=>t.transform[4]>=300&&t.transform[4]<350).map(t=>t.str.trim()).join(' ');if(!/^\d[\d.]*,\d{2}$/.test(val))continue;rows.push({purchase:m[1]+'/'+m[2],desc:m[3],cents:cents(val)})}}
+ if(!due||total===null||!rows.length)throw Error('Formato não reconhecido. Apenas faturas Bradesco com texto e layout compatível.');return {due,total,rows,sum:rows.reduce((a,r)=>a+r.cents,0)};
+}
